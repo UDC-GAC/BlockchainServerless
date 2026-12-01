@@ -10,6 +10,7 @@ Stage: build
 
 %post
     # Install Gridcoin
-    add-apt-repository ppa:gridcoin/gridcoin-stable
-    apt update
-    apt install -y gridcoinresearchd
+    #add-apt-repository ppa:gridcoin/gridcoin-stable
+    #apt update
+    #apt install -y gridcoinresearchd
+    dpkg -i gridcoinresearch-qt_5.5.0.0.bookworm-2_amd64.deb

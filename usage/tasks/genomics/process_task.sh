@@ -92,6 +92,7 @@ ${GatkBin} PathSeqBwaSpark  \
    --microbe-bwa-image ${FASTA_FILE}.img \
    --microbe-dict ${DICT_FILE} \
    -- --spark-runner SPARK --spark-master local[${PAR_DEGREE}] --driver-memory 80G
+  #--spark-master local[${PAR_DEGREE}]
 
 
 echo "Identification of paired sequences with reference taxonomy"
@@ -104,6 +105,7 @@ ${GatkBin} PathSeqScoreSpark \
         --min-score-identity 0.90 \
         --identity-margin 0.02 \
         -- --spark-runner SPARK --spark-master local[${PAR_DEGREE}] --driver-memory 80G
+        #--spark-master local[${PAR_DEGREE}]
 exit_code=$?
 
 cp ${BASE_FILE}_scores.txt ${OUT_DIR}

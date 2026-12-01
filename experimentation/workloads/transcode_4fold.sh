@@ -11,29 +11,41 @@ function generate_load {
   wait_experiment "1.40"
 }
 
-export scriptDir=$(dirname -- "$(readlink -f -- "$BASH_SOURCE")")
-source ${scriptDir}/transcode.sh
+prepare (){
+    export scriptDir=$(dirname -- "$(readlink -f -- "$BASH_SOURCE")")
+    source ${scriptDir}/transcode.sh
 
-export START_CREDIT="5.25"
-export MAX_DEBT="-1"
-export POLICY="greedy"
+    export START_CREDIT="5.25"
+    export MAX_DEBT="-1"
+    export POLICY="greedy"
+}
 
-export exp_name="transcode_4fold_1"
-setup_exp
-run_4_fold_exp
-sleep 120
+main() {
+    prepare
 
-export exp_name="transcode_4fold_2"
-setup_exp
-run_4_fold_exp
-sleep 120
+    export exp_name="transcode_4fold_5"
+    setup_exp
+    run_4_fold_exp
+    sleep 120
 
-export exp_name="transcode_4fold_3"
-setup_exp
-run_4_fold_exp
-sleep 120
+#    export exp_name="transcode_4fold_2"
+#    setup_exp
+#    run_4_fold_exp
+#    sleep 120
+#
+#    export exp_name="transcode_4fold_3"
+#    setup_exp
+#    run_4_fold_exp
+#    sleep 120
+#
+#    export exp_name="transcode_4fold_4"
+#    setup_exp
+#    run_4_fold_exp
+#    sleep 120
+}
 
-export exp_name="transcode_4fold_4"
-setup_exp
-run_4_fold_exp
-sleep 120
+# Only run main when executed directly, not when sourced
+if [[ "${BASH_SOURCE[0]}" == "${0}" ]]; then
+    main "$@"
+fi
+

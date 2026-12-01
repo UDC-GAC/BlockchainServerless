@@ -1,11 +1,9 @@
-import glob
 import logging
 import multiprocessing
 import os
 import shutil
 import time
 from pathlib import Path
-from xml.etree.ElementTree import ParseError
 
 import requests
 import subprocess
@@ -182,6 +180,10 @@ def check_container_timeout(bucket, contname):
 
 def run_new_task(bucket):
     objects = data_in_bucket_path(bucket, "input/")
+
+    if not objects:
+        printerr("Error retrieving path in bucket")
+        return
 
     # Get the file to process (task)
     taskname = objects[0].object_name.replace("input/", "")
@@ -365,7 +367,7 @@ def start_container_process(bucket, contname):
         printerr("Could not start the container")
 
 
-FUNCTIONS = ["vina"] # transcode, genomics, stress, vina
+FUNCTIONS = ["transcode"] # transcode, genomics, stress, vina
 
 if __name__ == '__main__':
     logging.basicConfig(filename='manager.log', level=logging.INFO)
@@ -377,87 +379,87 @@ if __name__ == '__main__':
             try:
                 user_status = get_user_status(user)
             except KeyError:
-                printerr("Error retrieveing user accounting, skipping")
-                time.sleep(5)
-                continue
+                raise KeyError("Error retrieving user accounting, skipping")
             print_user_info(user, user_status)
             user_policy = user["accounting"]["policy"]
             myprint("----------")
 
-            for func in FUNCTIONS:
-                myprint("Going to check function {0}".format(colored(func, "green")))
-                contname = "{0}-cont".format(func)
-                bucket = func
-                container_running = container_is_running(contname)
-                data_in_input = data_in_bucket_path(bucket, "input/")
-                data_in_processing = data_in_bucket_path(bucket, "processing/")
-                print_status_message("Container running", container_running)
-                print_status_message("Data in input", data_in_input)
-                print_status_message("Data in processing", data_in_processing)
-                persist_tasks_number(bucket, data_in_input, data_in_processing)
+            with open("ContainerManagerFunc.txt") as f:
+                func = f.read().strip()
 
-                if container_running:
-                    if user_status in ["normal"]:
-                        if data_in_processing:
-                            taskname = data_in_processing[0].object_name.replace("processing/", "")
-                            copy_log_to_bucket(taskname)
-                        elif data_in_input:
+            myprint("Going to check function {0}".format(colored(func, "green")))
+            contname = "{0}-cont".format(func)
+            bucket = func
+            container_running = container_is_running(contname)
+            data_in_input = data_in_bucket_path(bucket, "input/")
+            data_in_processing = data_in_bucket_path(bucket, "processing/")
+            print_status_message("Container running", container_running)
+            print_status_message("Data in input", data_in_input)
+            print_status_message("Data in processing", data_in_processing)
+            persist_tasks_number(bucket, data_in_input, data_in_processing)
+
+            if container_running:
+                if user_status in ["normal"]:
+                    if data_in_processing:
+                        taskname = data_in_processing[0].object_name.replace("processing/", "")
+                        copy_log_to_bucket(taskname)
+                    elif data_in_input:
+                        myprint("Running new task")
+                        run_new_task(bucket)
+                    else:
+                        check_container_timeout(bucket, contname)
+                elif user_status in ["broke"]:
+                    if data_in_processing:
+                        taskname = data_in_processing[0].object_name.replace("processing/", "")
+                        copy_log_to_bucket(taskname)
+                    elif data_in_input:
+                        if user_policy == "greedy":
                             myprint("Running new task")
                             run_new_task(bucket)
                         else:
+                            myprint("User policy does not allow to start a new task, container will be checked for timeout")
                             check_container_timeout(bucket, contname)
-                    elif user_status in ["broke"]:
-                        if data_in_processing:
-                            taskname = data_in_processing[0].object_name.replace("processing/", "")
-                            copy_log_to_bucket(taskname)
-                        elif data_in_input:
-                            if user_policy == "greedy":
-                                myprint("Running new task")
-                                run_new_task(bucket)
-                            else:
-                                myprint("User policy does not allow to start a new task, container will be checked for timeout")
-                                check_container_timeout(bucket, contname)
-                        else:
-                            check_container_timeout(bucket, contname)
-                    elif user_status in ["indebt"]:
-                        if data_in_processing:
-                            taskname = data_in_processing[0].object_name.replace("processing/", "")
-                            copy_log_to_bucket(taskname)
-                        elif data_in_input:
-                            myprint("Because user is in debt, no new tasks are started and container is checked for timeout")
-                            check_container_timeout(bucket, contname)
-                        else:
-                            check_container_timeout(bucket, contname)
-                    elif user_status in ["scammer"]:
-                        myprint("Stopping the running container")
-                        stop_container(bucket)
-                else:
+                    else:
+                        check_container_timeout(bucket, contname)
+                elif user_status in ["indebt"]:
                     if data_in_processing:
-                        myprint("There is data allegedly being processed but no container is up")
-                        myprint("Returning tasks from 'processing' to 'input'")
-                        move_tasks_processing_to_input(bucket)
-                    elif user_status in ["normal"]:
-                        if data_in_input:
+                        taskname = data_in_processing[0].object_name.replace("processing/", "")
+                        copy_log_to_bucket(taskname)
+                    elif data_in_input:
+                        myprint("Because user is in debt, no new tasks are started and container is checked for timeout")
+                        check_container_timeout(bucket, contname)
+                    else:
+                        check_container_timeout(bucket, contname)
+                elif user_status in ["scammer"]:
+                    myprint("Stopping the running container")
+                    stop_container(bucket)
+            else:
+                if data_in_processing:
+                    myprint("There is data allegedly being processed but no container is up")
+                    myprint("Returning tasks from 'processing' to 'input'")
+                    move_tasks_processing_to_input(bucket)
+                elif user_status in ["normal"]:
+                    if data_in_input:
+                        start_container_process(bucket, contname)
+                    else:
+                        pass
+                elif user_status in ["broke"]:
+                    if data_in_input:
+                        if user_policy == "greedy":
                             start_container_process(bucket, contname)
                         else:
-                            pass
-                    elif user_status in ["broke"]:
-                        if data_in_input:
-                            if user_policy == "greedy":
-                                start_container_process(bucket, contname)
-                            else:
-                                myprint("User policy does not allow to start a container")
-                        else:
-                            pass
-                    elif user_status in ["indebt", "scammer"]:
-                        if data_in_input:
-                            myprint("Because user is in debt, no task is executed and no container will be started")
-                        else:
-                            pass
-                myprint("----------")
+                            myprint("User policy does not allow to start a container")
+                    else:
+                        pass
+                elif user_status in ["indebt", "scammer"]:
+                    if data_in_input:
+                        myprint("Because user is in debt, no task is executed and no container will be started")
+                    else:
+                        pass
+            myprint("----------")
             myprint("Finished epoch\n")
-            task_has_finished.release()
-            time.sleep(5)
-        except (ValueError, ParseError) as e:
-            print(e)
-            time.sleep(5)
+        except Exception as e:
+            printerr(e)
+
+        task_has_finished.release()
+        time.sleep(5)

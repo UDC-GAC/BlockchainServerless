@@ -34,27 +34,39 @@ function generate_load {
   phase 3 4 1000
 }
 
-export scriptDir=$(dirname -- "$(readlink -f -- "$BASH_SOURCE")")
-source ${scriptDir}/transcode.sh
+prepare (){
+  export scriptDir=$(dirname -- "$(readlink -f -- "$BASH_SOURCE")")
+  source ${scriptDir}/transcode.sh
+  export TIMEOUT=400
+  export POLICY="greedy"
+}
 
-export TIMEOUT=400
+main() {
+    prepare
 
-export exp_name="transcode_greedy_1"
-setup_exp
-run_simple_exp
-sleep 120
+    export exp_name="transcode_greedy_5"
+    setup_exp
+    run_simple_exp
+    sleep 120
 
-export exp_name="transcode_greedy_2"
-setup_exp
-run_simple_exp
-sleep 120
+#    export exp_name="transcode_greedy_2"
+#    setup_exp
+#    run_simple_exp
+#    sleep 120
+#
+#    export exp_name="transcode_greedy_3"
+#    setup_exp
+#    run_simple_exp
+#    sleep 120
+#
+#    export exp_name="transcode_greedy_4"
+#    setup_exp
+#    run_simple_exp
+#    sleep 120
+}
 
-export exp_name="transcode_greedy_3"
-setup_exp
-run_simple_exp
-sleep 120
+# Only run main when executed directly, not when sourced
+if [[ "${BASH_SOURCE[0]}" == "${0}" ]]; then
+    main "$@"
+fi
 
-export exp_name="transcode_greedy_4"
-setup_exp
-run_simple_exp
-sleep 120

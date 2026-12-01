@@ -69,6 +69,10 @@ class CreditManager:
                           "-rpcpassword={0}".format(self.grc_pass)]
 
     def get_users_wallets(self):
+        accounts = json.loads(self.run_grc_command(["listaccounts"]))
+        return {k: v for k, v in accounts.items()
+                if not (k.startswith("Invalid numeric literal") or k.startswith("sik"))}
+
         result = self.run_grc_command(["listaccounts"])
         return json.loads(result)
 

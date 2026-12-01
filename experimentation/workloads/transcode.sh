@@ -157,7 +157,7 @@ function sumtime {
 }
 
 function generate_load_animal {
-  mycopy animals/$1/$2/$1$2-$3.mp4 "input"
+  mycopy /share/store/jonatan.enes/data/animals/$1/$2/$1$2-$3.mp4 "input"
   sumtime "$1$2-$3"
 }
 
@@ -269,14 +269,15 @@ function gen_load_extra {
 
 
 export scriptDir=$(dirname -- "$(readlink -f -- "$BASH_SOURCE")")
+
+export LOAD_NAME="transcode"
+
 source ${scriptDir}/common.sh
 
 export CONT_MAX_CPU=600
 export CONT_BOUNDARY_CPU=50
-export LOAD_NAME="transcode"
 export LOAD_BUCKET="myminio/${LOAD_NAME}"
-export TIMEOUT=60 #350
+export TIMEOUT=60
 export MIN_BALANCE="0"
 export MAX_DEBT="-2"
 export START_CREDIT=0
-export POLICY="greedy"

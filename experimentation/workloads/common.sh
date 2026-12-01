@@ -1,6 +1,14 @@
 COMMON_SCRIPTS_PATH="BlockchainServerless/deployment/scripts/tasks"
 GRIDCOIN_SCRIPTS_PATH="BlockchainServerless/deployment/scripts/gridcoin/"
 
+function arg_nonempty {
+  if [ -z "$1" ]
+  then
+        echo "1 argument is needed for the last function that tried to configure something"
+        exit 1
+  fi
+}
+
 function check_return_code201 {
   return_code="$http_code"
   if ! [[ ${return_code} =~ ^[0-9]+$ ]] || [[ "${return_code}" -ne "201" ]]; then
@@ -18,40 +26,43 @@ function myecho {
 }
 
 function set_user_policy {
-  myecho "Setting user policy to ${POLICY}"
+  arg_nonempty ${POLICY}
+  myecho "Setting user policy to '${POLICY}'"
   export http_code=$(apptainer exec instance://sc bash ServerlessContainers/scripts/orchestrator/Users/set_accounting_policy_${POLICY}.sh user0)
   check_return_code201
 }
 
 function set_user_min_balance {
-  myecho "Setting user min balance of ${MIN_BALANCE}"
+  arg_nonempty ${MIN_BALANCE}
+  myecho "Setting user min balance of '${MIN_BALANCE}'"
   export http_code=$(apptainer exec instance://sc bash ServerlessContainers/scripts/orchestrator/Users/set_accounting_min_balance.sh user0 ${MIN_BALANCE})
   check_return_code201
 }
 
 function set_user_max_debt {
-  myecho "Setting user max debt of ${MAX_DEBT}"
+  arg_nonempty ${MAX_DEBT}
+  myecho "Setting user max debt of '${MAX_DEBT}'"
   export http_code=$(apptainer exec instance://sc bash ServerlessContainers/scripts/orchestrator/Users/set_accounting_max_debt.sh user0 ${MAX_DEBT})
   check_return_code201
 }
 
 function signal_test {
-  myecho "Signaling experiment test ${1}"
+  myecho "Signaling experiment test '${1}'"
   python3 BDWatchdog/TimestampsSnitch/src/timestamping/signal_test.py ${1} ${exp_name} ${test_name} --push --username root
 }
 
 function signal_exp {
-  myecho "Signaling experiment ${1}"
+  myecho "Signaling experiment '${1}'"
   python3 BDWatchdog/TimestampsSnitch/src/timestamping/signal_experiment.py ${1} ${exp_name} --push --username root
 }
 
 function set_serverless {
-  myecho "Setting serverless to ${1}"
+  myecho "Setting serverless to '${1}'"
   apptainer exec instance://sc bash ${COMMON_SCRIPTS_PATH}/set-cont-guard.sh ${1}
 }
 
 function set_accounting {
-  myecho "Setting accounting to ${1}"
+  myecho "Setting accounting to '${1}'"
   export http_code=$(apptainer exec instance://sc bash ServerlessContainers/scripts/orchestrator/Users/set_accounting.sh user0 ${1})
   check_return_code201
 }
@@ -66,9 +77,28 @@ function set_user_credit {
   set_accounting "false"
 }
 
+function top_up_user_credit {
+  myecho "Topping upt user credit to '$1'"
+  bash ${GRIDCOIN_SCRIPTS_PATH}/set_user_balance.sh ${1}
+}
+
 function send_credit {
   myecho "User sends credit, $1 GRC"
   apptainer exec instance://grc bash ${GRIDCOIN_SCRIPTS_PATH}/gridcoin-run.sh move sink user0 $1
+}
+
+function set_pricing {
+  arg_nonempty ${RESOURCE_PRICE}
+  myecho "Setting price of resources (GRC-vcore-ratio) to a value of '${RESOURCE_PRICE}'"
+  export http_code=$(apptainer exec instance://sc bash ServerlessContainers/scripts/orchestrator/CreditManager/set_coins_to_credit.sh ${RESOURCE_PRICE})
+  check_return_code201
+
+}
+
+function set_CreditManager_loadtype {
+  arg_nonempty ${LOAD_NAME}
+  myecho "Setting CreditManager to work for the load type '"${LOAD_NAME}"'"
+  echo "${LOAD_NAME}" > ContainerManagerFunc.txt
 }
 
 function wait_experiment {
@@ -164,12 +194,12 @@ function set-cont-template-cpu-current-to-halfmax {
 }
 
 function set-cont-template-cpu-max {
-  myecho "Setting container template max cpu to ${CONT_MAX_CPU}"
+  myecho "Setting container template max cpu to '${CONT_MAX_CPU}'"
   apptainer exec instance://sc bash ${COMMON_SCRIPTS_PATH}/set-cont-max.sh ${CONT_MAX_CPU}
 }
 
 function set-cont-template-cpu-boundary {
-  myecho "Setting container template cpu boundary to ${CONT_BOUNDARY_CPU}"
+  myecho "Setting container template cpu boundary to '${CONT_BOUNDARY_CPU}'"
   apptainer exec instance://sc bash ${COMMON_SCRIPTS_PATH}/set-cont-boundary.sh ${CONT_BOUNDARY_CPU}
 }
 
@@ -296,14 +326,11 @@ function setup_exp {
   set_user_policy
   set-cont-template-cpu-max
   set-cont-template-cpu-boundary
+  set_pricing
+  set_CreditManager_loadtype
 }
 
 source BDWatchdog/set_pythonpath.sh
 export MONGODB_IP="193.144.50.38"
 export MIN_COIN_MOVEMENT="0.05"
-
-#POLICY="greedy"
-#run_4_fold_exp
-
-#POLICY="conservative"
-#run_4_fold_exp
+export RESOURCE_PRICE=600

@@ -38,27 +38,41 @@ function generate_load {
   wait_experiment "3"
 }
 
-export scriptDir=$(dirname -- "$(readlink -f -- "$BASH_SOURCE")")
-source ${scriptDir}/transcode.sh
-export TIMEOUT=180
+prepare (){
+  export scriptDir=$(dirname -- "$(readlink -f -- "$BASH_SOURCE")")
+  source ${scriptDir}/transcode.sh
+  export TIMEOUT=180
+  export POLICY="greedy"
+}
 
-export exp_name="transcode_basic_1"
-setup_exp
-run_simple_exp
-sleep 120
+main() {
+  prepare
 
-export exp_name="transcode_basic_2"
-setup_exp
-run_simple_exp
-sleep 120
+  export exp_name="transcode_basic_5"
+  setup_exp
+  run_simple_exp
+  sleep 120
 
-export exp_name="transcode_basic_3"
-setup_exp
-run_simple_exp
-sleep 120
+#  export exp_name="transcode_basic_2"
+#  setup_exp
+#  run_simple_exp
+#  sleep 120
+#
+#  export exp_name="transcode_basic_3"
+#  setup_exp
+#  run_simple_exp
+#  sleep 120
+#
+#  export exp_name="transcode_basic_4"
+#  setup_exp
+#  run_simple_exp
+#  sleep 120
+}
 
-export exp_name="transcode_basic_4"
-setup_exp
-run_simple_exp
-sleep 120
+# Only run main when executed directly, not when sourced
+if [[ "${BASH_SOURCE[0]}" == "${0}" ]]; then
+    main "$@"
+fi
+
+
 

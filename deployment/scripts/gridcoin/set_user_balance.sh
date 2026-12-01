@@ -7,7 +7,7 @@ then
 fi
 
 desired=$1
-current_balance=$(apptainer exec instance://grc bash ${scriptDir}/gridcoin-run.sh listaccounts | grep "user0" | sed "s/[\":,]//g" | sed "s/user0//")
+current_balance=$(apptainer exec instance://grc bash ${scriptDir}/gridcoin-run.sh listaccounts | grep \""user0\"" | sed "s/[\":,]//g" | sed "s/user0//")
 move_amount=$(echo "${desired} - ${current_balance}" | bc | awk '{printf "%f", $0}')
 echo "Current balance is ${current_balance}, desired one is ${desired}, so amount to move is ${move_amount}"
 if (( $(echo "$move_amount < 0" | bc -l) )); then

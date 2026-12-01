@@ -1,6 +1,7 @@
 export MONGODB_IP="193.144.50.38"
 export COUCHDB_DATA="./couchdb-data"
-export MINIO_DATA="./minio-data"
+#export MINIO_DATA="./minio-data"
+export MINIO_DATA="/scratch2/minio-data"
 
 export INSTALL_PATH="/home/jonatan.enes/BlockchainServerless"
 
@@ -92,14 +93,23 @@ source ServerlessContainers/set_pythonpath.sh && python3 BlockchainServerless/de
 # ~~~~~~~~~~~
 ### PENDING FIX
 
-# Construir los contenedores de experimentación
+# Construir los contenedores de experimentación y copiarlos a la ruta donde se buscarán
 apptainer build --force stress.sif ${INSTALL_PATH}/usage/containers/stress.def
+cp stress.sif /scratch2/images
+
 apptainer build --force vina.sif ${INSTALL_PATH}/usage/containers/vina.def
+cp vina.sif /scratch2/images
+
+apptainer build --force genomics.sif ${INSTALL_PATH}/usage/containers/genomics.def
+cp genomics.sif /scratch2/images
+
+apptainer build --force transcode.sif ${INSTALL_PATH}/usage/containers/transcode.def
+cp transcode.sif /scratch2/images
 
 # Check that everything works with a small task file
 bash BlockchainServerless/experimentation/workloads/test-task-stress.sh
 
 bash BlockchainServerless/experimentation/workloads/test-task-vina.sh
 
-apptainer exec instance://sc bash ServerlessContainers/conf/desubscribe_all.sh
+apptainer exec instance://sc bash ServerlessContainers/conf/Orchestrator/desubscribe_all.sh
 
